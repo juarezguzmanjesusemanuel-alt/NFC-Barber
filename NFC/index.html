@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarjeta Digital NFC</title>
+  <style>
+    :root {
+      --accent: #10b981;
+      --bg: #090d16;
+      --card-bg: #131b2e;
+      --btn-sec: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #172038 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 5px solid var(--accent);
+      border-radius: 26px;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 100%;
+      height: 195px;
+      background: #0f172a;
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+    }
+
+    .cover-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 45%, var(--card-bg) 100%);
+    }
+
+    .card-body {
+      padding: 24px 24px 24px;
+    }
+
+    .card-body.has-cover {
+      padding-top: 10px;
+    }
+
+    .badge {
+      width: 76px;
+      height: 76px;
+      border-radius: 22px;
+      background: var(--accent);
+      color: #090d16;
+      font-size: 32px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      font-size: 1.42rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .address-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.96rem;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #090d16;
+      font-weight: 700;
+    }
+
+    .btn-secondary {
+      background: var(--btn-sec);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .footer {
+      margin-top: 22px;
+      font-size: 0.74rem;
+      color: #475569;
+    }
+
+    /* Modal del Menú de Servicios */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: #131b2e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 24px 20px;
+      max-height: 82vh;
+      overflow-y: auto;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .modal-header h2 {
+      font-size: 1.15rem;
+    }
+
+    .close-btn {
+      background: #1e293b;
+      border: none;
+      color: #94a3b8;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .service-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: left;
+      gap: 12px;
+    }
+
+    .service-item:last-of-type {
+      border-bottom: none;
+      margin-bottom: 16px;
+    }
+
+    .service-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #f8fafc;
+    }
+
+    .service-detail {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .service-price {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="card" id="app"></main>
+
+  <div class="modal-backdrop" id="menuModal" onclick="cerrarMenu()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 id="modalTitle">Menú y Servicios</h2>
+        <button class="close-btn" onclick="cerrarMenu()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const TARJETAS = {
+      demo: {
+        nombre: "Barbería & Café Clavería",
+        iniciales: "BC",
+        imagen: "barberia.jpg",
+        zona: "Clavería · Azcapotzalco, CDMX",
+        descripcion: "Cortes clásicos, barba con toalla caliente y café de especialidad. ¡Déjanos tu reseña o agenda hoy!",
+        color: "#10b981",
+        modoDirecto: false,
+        resenaUrl: "https://www.google.com/maps/search/?api=1&query=Av.+Claveria+142,+Azcapotzalco,+CDMX",
+        mapaUrl: "https://www.google.com/maps/search/?api=1&query=Av.+Claveria+142,+Azcapotzalco,+CDMX",
+        whatsappNumero: "525548927310",
+        whatsappMensaje: "Hola, vengo de su tarjeta digital y quiero agendar una cita.",
+        contacto: {
+          nombre: "Barbería & Café Clavería",
+          telefono: "+525548927310",
+          direccion: "Av. Clavería 142, Col. Clavería, Azcapotzalco, 02080 CDMX",
+          nota: "Horario: Lun a Sáb 10:00 am - 8:00 pm. Citas por WhatsApp."
+        },
+        servicios: [
+          { nombre: "Corte Clásico / Fade", detalle: "Incluye lavado y peinado con producto", precio: "$250 MXN" },
+          { nombre: "Arreglo de Barba Express", detalle: "Toalla caliente, perfilado a navaja y bálsamo", precio: "$180 MXN" },
+          { nombre: "Paquete Completo + Espresso", detalle: "Corte + barba + bebida de barra incluida", precio: "$380 MXN" },
+          { nombre: "Limpieza Facial Negra", detalle: "Exfoliación y mascarilla purificante", precio: "$160 MXN" },
+          { nombre: "Corte Infantil (hasta 12 años)", detalle: "Estilo clásico o moderno", precio: "$190 MXN" }
+        ]
+      }
+    };
+
+    let tarjetaActual = null;
+
+    function iniciar() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "demo";
+      const data = TARJETAS[id];
+      const app = document.getElementById("app");
+
+      if (!data) {
+        app.innerHTML = `<div class="card-body"><h1>Tarjeta no encontrada</h1><p class="desc">Verifica el enlace configurado.</p></div>`;
+        return;
+      }
+
+      tarjetaActual = data;
+
+      if (data.modoDirecto && data.resenaUrl) {
+        window.location.replace(data.resenaUrl);
+        return;
+      }
+
+      document.title = data.nombre;
+      document.documentElement.style.setProperty("--accent", data.color);
+      const avatarText = data.iniciales || data.nombre.charAt(0).toUpperCase();
+
+      const headerHTML = data.imagen
+        ? `<div class="cover-wrap" id="coverWrap">
+             <img class="cover-img" src="${data.imagen}" alt="${data.nombre}"
+                  onerror="document.getElementById('coverWrap').outerHTML='<div class=badge>${avatarText}</div>'; document.getElementById('cardBody').classList.remove('has-cover');" />
+           </div>`
+        : `<div class="badge">${avatarText}</div>`;
+
+      let botonesHTML = "";
+
+      if (data.resenaUrl) {
+        botonesHTML += `
+          <a class="btn btn-primary" href="${data.resenaUrl}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Califícanos en Google
+          </a>`;
+      }
+
+      if (data.whatsappNumero) {
+        const waLink = `https://wa.me/${data.whatsappNumero}?text=${encodeURIComponent(data.whatsappMensaje || "")}`;
+        botonesHTML += `
+          <a class="btn btn-secondary" href="${waLink}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            Agendar por WhatsApp
+          </a>`;
+      }
+
+      if (data.servicios && data.servicios.length > 0) {
+        botonesHTML += `
+          <button class="btn btn-secondary" onclick="abrirMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Ver Menú y Precios
+          </button>`;
+      }
+
+      if (data.mapaUrl) {
+        botonesHTML += `
+          <a class="btn btn-secondary" href="${data.mapaUrl}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Cómo llegar (CDMX)
+          </a>`;
+      }
+
+      if (data.contacto) {
+        botonesHTML += `
+          <button class="btn btn-secondary" onclick="guardarContacto()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Guardar Contacto
+          </button>`;
+      }
+
+      app.innerHTML = `
+        ${headerHTML}
+        <div class="card-body ${data.imagen ? "has-cover" : ""}" id="cardBody">
+          <h1>${data.nombre}</h1>
+          ${data.zona ? `<div class="address-tag">📍 ${data.zona}</div>` : ""}
+          <p class="desc">${data.descripcion}</p>
+          <div class="actions">${botonesHTML}</div>
+          <div class="footer">NFC Studio · Tarjeta Inteligente</div>
+        </div>
+      `;
+    }
+
+    function abrirMenu() {
+      if (!tarjetaActual || !tarjetaActual.servicios) return;
+      document.getElementById("modalTitle").textContent = `Servicios · ${tarjetaActual.nombre}`;
+
+      const itemsHTML = tarjetaActual.servicios.map(s => `
+        <div class="service-item">
+          <div>
+            <div class="service-name">${s.nombre}</div>
+            <div class="service-detail">${s.detalle}</div>
+          </div>
+          <div class="service-price">${s.precio}</div>
+        </div>
+      `).join("");
+
+      const waLink = `https://wa.me/${tarjetaActual.whatsappNumero}?text=${encodeURIComponent("Hola, vi su menú de servicios y me gustaría reservar.")}`;
+
+      document.getElementById("modalBody").innerHTML = `
+        ${itemsHTML}
+        <a class="btn btn-primary" href="${waLink}" target="_blank" rel="noopener">Reservar servicio por WhatsApp</a>
+      `;
+
+      document.getElementById("menuModal").classList.add("open");
+    }
+
+    function cerrarMenu() {
+      document.getElementById("menuModal").classList.remove("open");
+    }
+
+    function guardarContacto() {
+      if (!tarjetaActual || !tarjetaActual.contacto) return;
+      const c = tarjetaActual.contacto;
+
+      const vcard = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `N:;${c.nombre};;;`,
+        `FN:${c.nombre}`,
+        `ORG:${c.nombre}`,
+        `TEL;TYPE=CELL,VOICE,PREF:${c.telefono}`,
+        `ADR;TYPE=WORK:;;${c.direccion};Ciudad de México;CDMX;;México`,
+        `URL:${tarjetaActual.mapaUrl || window.location.href}`,
+        `NOTE:${c.nota || ""}`,
+        "END:VCARD"
+      ].join("\r\n");
+
+      const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${c.nombre.replace(/[^a-zA-Z0-9]/g, "_")}.vcf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
